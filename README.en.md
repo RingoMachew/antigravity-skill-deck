@@ -18,6 +18,12 @@ Antigravity's native `/` menu has two frequent pain points:
 
 **SkillDeck** injects a native-style `/` trigger button immediately to the right of the `+` button in the bottom-left composer toolbar (`+` for context, `/` for skills), opening a high-density categorized popup aligned to the composer width.
 
+### Preview
+
+![Transparent Floating Quick Pin Bar & / Trigger](./docs/images/quickbar-preview.png)
+
+![Categorized Popup Stacked Above Quick Pin Bar](./docs/images/popup-preview.png)
+
 ---
 
 ## Key Features
