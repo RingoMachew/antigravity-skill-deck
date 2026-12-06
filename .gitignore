@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+packages/*/dist/
+*.tsbuildinfo
+
+# Test & coverage
+coverage/
+.vitest/
+
+# Local backups & runtime artifacts
+.skilldeck/
+*.asar.bak
+*.tmp
+AUDIT_REPORT*.md
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

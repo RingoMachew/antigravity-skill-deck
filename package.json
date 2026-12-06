@@ -1,0 +1,33 @@
+{
+  "name": "antigravity-skill-deck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native-style '/' Skill quick trigger button and categorized popup for Google Antigravity",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RingoMachew/antigravity-skill-deck.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "skilldeck": "node packages/cli/dist/index.cjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "^3.2.18",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "happy-dom": "^17.4.4",
+    "preact": "^10.26.4",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

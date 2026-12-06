@@ -1,0 +1,10 @@
+{
+  "name": "@skilldeck/injector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@skilldeck/core": "0.1.0",
+    "@skilldeck/ui": "0.1.0"
+  }
+}

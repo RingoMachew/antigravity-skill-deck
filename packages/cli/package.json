@@ -1,0 +1,13 @@
+{
+  "name": "@skilldeck/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "skilldeck": "./dist/index.cjs"
+  },
+  "dependencies": {
+    "@skilldeck/core": "0.1.0",
+    "@skilldeck/injector": "0.1.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@skilldeck/core": ["packages/core/src/index.ts"],
+      "@skilldeck/ui": ["packages/ui/src/index.ts"],
+      "@skilldeck/injector": ["packages/injector/src/index.ts"],
+      "@skilldeck/cli": ["packages/cli/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.tsx",
+    "packages/*/tests/**/*.ts",
+    "packages/*/tests/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "packages/*/dist"
+  ]
+}
