@@ -6,6 +6,7 @@ export * from './classifier.js';
 export * from './search.js';
 export * from './stateStore.js';
 export * from './composerText.js';
+export * from './template.js';
 export * from './workspaceResolver.js';
 export * from './i18n/index.js';
 export * from './localeLoader.js';

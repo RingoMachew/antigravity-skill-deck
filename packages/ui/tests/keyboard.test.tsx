@@ -253,6 +253,15 @@ describe('TriggerButton & SkillPopup rendering and IME/focus/clamping', () => {
     );
     expect(parseInt(shortViewport.bottom!, 10)).toBeLessThanOrEqual(500 - 132);
     expect(parseInt(shortViewport.maxHeight!, 10)).toBeGreaterThanOrEqual(120);
+
+    const downward = computeClampedPopupStyle(
+      { left: 120, top: 422, bottom: 600, width: 600, placement: 'down' },
+      1280,
+      900,
+    );
+    expect(downward.top).toBe('428px');
+    expect(downward.bottom).toBeUndefined();
+    expect(parseInt(downward.maxHeight!, 10)).toBeLessThanOrEqual(480);
   });
 
   it('passes through internal handover Tab events on window without switching tabs, while normal Tab switches tabs', async () => {

@@ -39,6 +39,8 @@ async function main() {
   ensureDir(path.join(rootDir, 'packages/ui/dist'));
   ensureDir(path.join(rootDir, 'packages/injector/dist'));
   ensureDir(path.join(rootDir, 'packages/cli/dist'));
+  ensureDir(path.join(rootDir, 'packages/chrome-extension/dist'));
+  ensureDir(path.join(rootDir, 'packages/chrome-extension/dist/icons'));
 
   // Clean stale dead preload-bridge.cjs if present from earlier builds
   const stalePreload = path.join(rootDir, 'packages/injector/dist/preload-bridge.cjs');
@@ -124,6 +126,69 @@ async function main() {
     },
     sourcemap: false,
   });
+
+  // 6. Chrome Extension (Manifest V3 for Gemini Web)
+  const extDir = path.join(rootDir, 'packages/chrome-extension');
+  const extDist = path.join(extDir, 'dist');
+
+  await esbuild.build({
+    entryPoints: [path.join(extDir, 'src/contentEntry.tsx')],
+    outfile: path.join(extDist, 'content.js'),
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    target: 'chrome120',
+    jsx: 'automatic',
+    jsxImportSource: 'preact',
+    plugins: [browserAliasPlugin],
+    sourcemap: false,
+  });
+
+  await esbuild.build({
+    entryPoints: [path.join(extDir, 'src/optionsEntry.tsx')],
+    outfile: path.join(extDist, 'options.js'),
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    target: 'chrome120',
+    jsx: 'automatic',
+    jsxImportSource: 'preact',
+    plugins: [browserAliasPlugin],
+    sourcemap: false,
+  });
+
+  await esbuild.build({
+    entryPoints: [path.join(extDir, 'src/popupEntry.tsx')],
+    outfile: path.join(extDist, 'popup.js'),
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    target: 'chrome120',
+    jsx: 'automatic',
+    jsxImportSource: 'preact',
+    plugins: [browserAliasPlugin],
+    sourcemap: false,
+  });
+
+  await esbuild.build({
+    entryPoints: [path.join(extDir, 'src/background.ts')],
+    outfile: path.join(extDist, 'background.js'),
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    target: 'chrome120',
+    sourcemap: false,
+  });
+
+  for (const staticFile of ['manifest.json', 'options.html', 'popup.html']) {
+    fs.copyFileSync(path.join(extDir, staticFile), path.join(extDist, staticFile));
+  }
+  const iconsSrc = path.join(extDir, 'icons');
+  if (fs.existsSync(iconsSrc)) {
+    for (const file of fs.readdirSync(iconsSrc)) {
+      fs.copyFileSync(path.join(iconsSrc, file), path.join(extDist, 'icons', file));
+    }
+  }
 
   console.log('SkillDeck build complete.');
 }

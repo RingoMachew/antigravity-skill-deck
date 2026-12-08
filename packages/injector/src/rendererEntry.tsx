@@ -415,6 +415,13 @@ export function bootstrapSkillDeckRenderer(): (() => void) | void {
           if (anchor.composerShell !== anchor.composerContainer) {
             composerResizeObserver.observe(anchor.composerShell);
           }
+          // Observe enclosing layout columns up to 3 levels so sidebar open/close
+          // (which shifts composer left without resizing composer width) triggers re-alignment.
+          let ancestor: HTMLElement | null = anchor.composerShell.parentElement;
+          for (let depth = 0; depth < 3 && ancestor && ancestor !== document.body; depth += 1) {
+            composerResizeObserver.observe(ancestor);
+            ancestor = ancestor.parentElement;
+          }
         }
       }
 
@@ -461,8 +468,15 @@ export function bootstrapSkillDeckRenderer(): (() => void) | void {
         };
       }
 
+      const rect = computeAnchorRect(anchor);
+      const nextGeomKey = rect
+        ? `${Math.round(rect.left)}|${Math.round(rect.bottom)}|${Math.round(rect.width)}`
+        : '';
+      const geomChanged = nextGeomKey !== lastAnchorGeomKey;
+      lastAnchorGeomKey = nextGeomKey;
+
       const statusChanged = prevStateStatus !== window.__SKILLDECK_STATE__?.status;
-      if (mountChanged || inputChanged || themeChanged || statusChanged || overlayChanged) {
+      if (mountChanged || inputChanged || themeChanged || statusChanged || overlayChanged || geomChanged) {
         renderAll();
       }
     } catch {
@@ -526,10 +540,12 @@ export function bootstrapSkillDeckRenderer(): (() => void) | void {
   };
   document.addEventListener('mousedown', onDocMouseDown, true);
 
-  const onResize = () => {
-    if (state.isOpen || state.anchor) renderAll();
+  const onResizeOrTransition = () => {
+    if (state.isOpen || state.anchor) ensureMounted();
   };
-  window.addEventListener('resize', onResize);
+  window.addEventListener('resize', onResizeOrTransition);
+  window.addEventListener('scroll', onResizeOrTransition, { capture: true, passive: true });
+  document.addEventListener('transitionend', onResizeOrTransition, true);
 
   const bodyObserver = new MutationObserver((records) => {
     if (records.every(isOwnSkillDeckMutation)) return;
@@ -571,7 +587,9 @@ export function bootstrapSkillDeckRenderer(): (() => void) | void {
     stopComposerObserver?.();
     window.removeEventListener('keydown', onWindowKeyDown, true);
     document.removeEventListener('mousedown', onDocMouseDown, true);
-    window.removeEventListener('resize', onResize);
+    window.removeEventListener('resize', onResizeOrTransition);
+    window.removeEventListener('scroll', onResizeOrTransition, true);
+    document.removeEventListener('transitionend', onResizeOrTransition, true);
     triggerHost?.remove();
     popupPortal.host.remove();
     window.__SKILLDECK_INITIALIZED__ = false;

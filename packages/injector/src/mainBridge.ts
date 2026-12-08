@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -50,6 +51,81 @@ let lastSkillCount = 0;
 
 export function getRuntimeDir(homeDir = os.homedir()): string {
   return path.join(getDefaultConfigDir(homeDir), 'runtime');
+}
+
+/**
+ * Optional zero-coupling stats bridge for Skill Control Center (`~/.skill-control-center/`).
+ * Only appends `trigger: "deck"` events when `~/.skill-control-center/config.json` already exists;
+ * silently no-ops otherwise so Antigravity Skill Deck remains 100% standalone.
+ */
+export function appendControlCenterDeckStats(
+  prevConfig: SkillDeckConfig,
+  nextConfig: SkillDeckConfig,
+  sessionId: string,
+  homeDir = os.homedir(),
+): number {
+  try {
+    const ccDir = path.join(homeDir, '.skill-control-center');
+    const ccConfigPath = path.join(ccDir, 'config.json');
+    if (!fs.existsSync(ccConfigPath)) return 0;
+
+    const prevStats = prevConfig?.usageStats ?? {};
+    const nextStats = nextConfig?.usageStats ?? {};
+    const incremented: string[] = [];
+
+    for (const [cmd, entry] of Object.entries(nextStats)) {
+      const prevCount = Object.hasOwn(prevStats, cmd) ? prevStats[cmd]?.count ?? 0 : 0;
+      if (entry && typeof entry.count === 'number' && entry.count > prevCount) {
+        incremented.push(cmd);
+      }
+    }
+    if (incremented.length === 0) return 0;
+
+    let knownIdsByName = new Map<string, string>();
+    try {
+      const parsed = JSON.parse(fs.readFileSync(ccConfigPath, 'utf8')) as {
+        skills?: Record<string, { name?: string }>;
+        pipelines?: Record<string, { name?: string }>;
+      };
+      if (parsed.skills && typeof parsed.skills === 'object') {
+        for (const [id, meta] of Object.entries(parsed.skills)) {
+          if (meta?.name) knownIdsByName.set(meta.name.toLowerCase(), id);
+        }
+      }
+      if (parsed.pipelines && typeof parsed.pipelines === 'object') {
+        for (const [id, meta] of Object.entries(parsed.pipelines)) {
+          if (meta?.name) knownIdsByName.set(meta.name.toLowerCase(), id);
+        }
+      }
+    } catch {
+      knownIdsByName = new Map();
+    }
+
+    const statsPath = path.join(ccDir, 'stats.jsonl');
+    const ts = Math.floor(Date.now() / 1000);
+    let written = 0;
+
+    for (const cmd of incremented) {
+      const lower = cmd.trim().toLowerCase();
+      if (!lower) continue;
+      const skillId =
+        knownIdsByName.get(lower) ??
+        `antigravity:${lower.replace(/[^a-z0-9._-]+/g, '-').replace(/__+/g, '-')}`;
+      const line = JSON.stringify({
+        ts,
+        skillId,
+        platform: 'antigravity',
+        sessionId,
+        trigger: 'deck',
+      });
+      fs.appendFileSync(statsPath, `${line}\n`, 'utf8');
+      written += 1;
+    }
+
+    return written;
+  } catch {
+    return 0;
+  }
 }
 
 /**
@@ -144,6 +220,7 @@ export function installSkillDeckMain(electron: MinimalElectronModule): void {
   const rendererBundlePath = path.join(runtimeDir, 'skilldeck-renderer.js');
   const configPath = getDefaultConfigPath();
   const registeredHubs = new WeakSet<object>();
+  const deckSessionId = `sess_ag_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
 
   const assertAuthorized = (event: unknown): MinimalWebContents => {
     if (!isAuthorizedIpcSender(event, registeredHubs)) {
@@ -207,7 +284,10 @@ export function installSkillDeckMain(electron: MinimalElectronModule): void {
     if (Buffer.byteLength(serialized, 'utf8') > MAX_CONFIG_BYTES) {
       throw new Error(`[SkillDeck] Config payload exceeds ${MAX_CONFIG_BYTES} bytes`);
     }
-    return writeConfig(rawConfig as SkillDeckConfig, configPath);
+    const prevConfig = readConfig(configPath);
+    const saved = writeConfig(rawConfig as SkillDeckConfig, configPath);
+    appendControlCenterDeckStats(prevConfig, saved, deckSessionId);
+    return saved;
   });
 
   registerHandle(IPC_CHANNELS.DIAGNOSTICS, (event): SkillDeckDiagnostics => {

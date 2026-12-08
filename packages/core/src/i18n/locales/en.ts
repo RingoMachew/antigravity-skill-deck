@@ -39,6 +39,8 @@ export const enLocale: CompleteLocalePack = {
     'ui.popup.restorePluginTitle': 'Restore hidden plugin source {label}',
     'ui.popup.langAuto': 'System Default (Auto)',
     'ui.popup.langSwitchTitle': 'Switch display language',
+    'ui.popup.manageLabel': 'Manage',
+    'ui.popup.manageTitle': 'Open SkillDeck manager',
     'ui.quickBar.ariaLabel': 'Quick pinned and frequent skills',
     'ui.quickBar.collapseTitle': 'Collapse quick skill bar',
     'ui.quickBar.expandTitle': 'Expand quick skill bar ({count})',

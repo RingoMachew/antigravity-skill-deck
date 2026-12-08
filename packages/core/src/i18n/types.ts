@@ -42,6 +42,8 @@ export interface MessageCatalog {
   'ui.popup.restorePluginTitle': string;
   'ui.popup.langAuto': string;
   'ui.popup.langSwitchTitle': string;
+  'ui.popup.manageLabel': string;
+  'ui.popup.manageTitle': string;
   'ui.quickBar.ariaLabel': string;
   'ui.quickBar.collapseTitle': string;
   'ui.quickBar.expandTitle': string;

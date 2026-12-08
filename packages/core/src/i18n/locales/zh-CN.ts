@@ -40,6 +40,8 @@ export const zhCNLocale: CompleteLocalePack = {
     'ui.popup.restorePluginTitle': '恢复隐藏的插件源 {label}',
     'ui.popup.langAuto': '跟随系统 (Auto)',
     'ui.popup.langSwitchTitle': '切换界面语言',
+    'ui.popup.manageLabel': '管理',
+    'ui.popup.manageTitle': '打开 SkillDeck 技能管理页',
     'ui.quickBar.ariaLabel': '快捷锁定与高频技能栏',
     'ui.quickBar.collapseTitle': '收起快捷技能栏',
     'ui.quickBar.expandTitle': '展开快捷技能栏（{count} 项）',

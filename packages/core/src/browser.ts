@@ -5,4 +5,5 @@ export * from './classifier.js';
 export * from './search.js';
 export * from './configOps.js';
 export * from './composerText.js';
+export * from './template.js';
 export * from './i18n/index.js';

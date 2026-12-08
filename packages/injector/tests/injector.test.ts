@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG, type SkillDeckConfig } from '@skilldeck/core';
 import {
+  appendControlCenterDeckStats,
   enqueueSkillInsertion,
   findComposerAnchor,
   hasActiveNativeOverlay,
@@ -862,9 +866,61 @@ describe('composerShell anchoring, SkillPopup stacking, and native overlay auto-
       await new Promise((r) => setTimeout(r, 40));
       expect(portal.shadowRoot?.querySelector('.sd-quickbar')).not.toBeNull();
 
+      // Sidebar toggles: composer translates horizontally without width change -> transitionend realigns QuickPinBar
+      shell.getBoundingClientRect = () =>
+        ({ left: 260, top: 440, right: 860, bottom: 600, width: 600, height: 160 }) as DOMRect;
+      document.dispatchEvent(new Event('transitionend', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(portal.shadowRoot?.querySelector<HTMLElement>('.sd-quickbar')!.style.left).toBe('260px');
+
       if (typeof cleanup === 'function') cleanup();
     } finally {
       delete window.__SKILLDECK_BRIDGE__;
+    }
+  });
+
+  it('optionally appends deck stats to ~/.skill-control-center/stats.jsonl only when initialized', () => {
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-cc-bridge-'));
+    try {
+      const prev: SkillDeckConfig = { ...DEFAULT_CONFIG, usageStats: {} };
+      const next: SkillDeckConfig = {
+        ...DEFAULT_CONFIG,
+        usageStats: { 'code-refactor': { count: 1, lastUsedAt: Date.now() } },
+      };
+
+      // No-op when ~/.skill-control-center does not exist
+      expect(appendControlCenterDeckStats(prev, next, 'sess_test', tmpHome)).toBe(0);
+      expect(fs.existsSync(path.join(tmpHome, '.skill-control-center'))).toBe(false);
+
+      // Appends canonical unified skillId when ~/.skill-control-center/config.json exists
+      const ccDir = path.join(tmpHome, '.skill-control-center');
+      fs.mkdirSync(ccDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(ccDir, 'config.json'),
+        JSON.stringify({
+          schemaVersion: '2.3',
+          revision: 1,
+          skills: { 'local:code-refactor': { source: 'local', name: 'code-refactor' } },
+          pipelines: {},
+        }),
+        'utf8',
+      );
+
+      expect(appendControlCenterDeckStats(prev, next, 'sess_test', tmpHome)).toBe(1);
+      const lines = fs
+        .readFileSync(path.join(ccDir, 'stats.jsonl'), 'utf8')
+        .trim()
+        .split('\n')
+        .map((l) => JSON.parse(l));
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatchObject({
+        skillId: 'local:code-refactor',
+        platform: 'antigravity',
+        sessionId: 'sess_test',
+        trigger: 'deck',
+      });
+    } finally {
+      fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });
 });

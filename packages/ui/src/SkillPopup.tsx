@@ -21,6 +21,10 @@ export interface PopupAnchorRect {
   left: number;
   bottom: number;
   width: number;
+  /** Distance from top of viewport in px (used when placement === 'down') */
+  top?: number;
+  /** Direction the popup opens relative to the anchor ('up' by default) */
+  placement?: 'up' | 'down';
 }
 
 export interface SkillPopupProps {
@@ -40,6 +44,7 @@ export interface SkillPopupProps {
   onTogglePin: (command: string) => void;
   onToggleCollapsePlugin: (pluginId: string) => void;
   onToggleHidePlugin: (pluginId: string) => void;
+  onOpenManager?: () => void;
   onClose: () => void;
 }
 
@@ -58,6 +63,18 @@ export function computeClampedPopupStyle(
     const desiredWidth = Math.max(340, anchorRect.width);
     const width = Math.min(desiredWidth, maxAllowedWidth);
     const left = Math.min(Math.max(8, anchorRect.left), Math.max(8, safeVw - width - 8));
+
+    if (anchorRect.placement === 'down' && typeof anchorRect.top === 'number') {
+      const top = Math.min(Math.max(12, anchorRect.top + 6 + safeOffset), Math.max(12, safeVh - 132));
+      const maxHeight = Math.max(120, Math.min(480, safeVh - top - 12));
+      return {
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        maxHeight: `${maxHeight}px`,
+      };
+    }
+
     // Reserve at least 120px height + 12px top margin so SkillPopup stays above QuickPinBar
     const maxBottom = Math.max(12, safeVh - 132);
     const bottom = Math.min(Math.max(12, anchorRect.bottom + 6 + safeOffset), maxBottom);
@@ -98,6 +115,7 @@ export function SkillPopup({
   onTogglePin,
   onToggleCollapsePlugin,
   onToggleHidePlugin,
+  onOpenManager,
   onClose,
 }: SkillPopupProps) {
   const [query, setQuery] = useState('');
@@ -516,6 +534,22 @@ export function SkillPopup({
                 </button>
               ))}
             </div>
+          )}
+
+          {onOpenManager && (
+            <button
+              type="button"
+              class="sd-lang-btn"
+              title={t('ui.popup.manageTitle')}
+              aria-label={t('ui.popup.manageTitle')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                onClose();
+                onOpenManager();
+              }}
+            >
+              <span>{t('ui.popup.manageLabel')}</span>
+            </button>
           )}
 
           {onChangeLocale && (

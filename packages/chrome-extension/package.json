@@ -1,0 +1,11 @@
+{
+  "name": "@skilldeck/chrome-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome Manifest V3 extension bringing SkillDeck's '/' skill picker, Quick Pin Bar, and SKILL.md template manager to Gemini Web.",
+  "dependencies": {
+    "@skilldeck/core": "*",
+    "@skilldeck/ui": "*"
+  }
+}
